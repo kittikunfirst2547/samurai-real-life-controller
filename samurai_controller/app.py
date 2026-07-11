@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable
 
 from samurai_controller import config
+from samurai_controller.camera_utils import CameraOpenError, open_first_camera
 from samurai_controller.input_sender import InputSender
 from samurai_controller.motion_logic import MotionLogic, PoseMetrics
 from samurai_controller.pose_detector import PoseDetector
@@ -29,11 +30,15 @@ def main() -> int:
         print("Run: python -m pip install -r requirements.txt")
         return 1
 
-    capture = cv2.VideoCapture(config.CAMERA_INDEX)
-    capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.CAMERA_WIDTH)
-    capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.CAMERA_HEIGHT)
-    if not capture.isOpened():
-        print(f"Could not open camera index {config.CAMERA_INDEX}")
+    try:
+        capture, camera_index = open_first_camera(
+            cv2,
+            candidate_indices=config.CAMERA_CANDIDATE_INDICES,
+            width=config.CAMERA_WIDTH,
+            height=config.CAMERA_HEIGHT,
+        )
+    except CameraOpenError as exc:
+        print(exc)
         return 1
 
     logic = MotionLogic()
@@ -46,6 +51,7 @@ def main() -> int:
     last_frame_time = time.monotonic()
     fps = 0.0
     print("Samurai Real-Life Controller")
+    print(f"Camera started: index {camera_index}")
     print("Hotkeys: T toggle DRY/LIVE, R reset logic, Esc exit")
 
     while True:

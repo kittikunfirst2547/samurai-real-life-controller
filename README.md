@@ -43,6 +43,18 @@ GUI controls:
 - `Reset Logic`: clears cooldowns and block state.
 - `Check Runtime`: checks GUI, MediaPipe, and input dependencies.
 
+## Camera Troubleshooting
+
+When you click `Start Camera`, the app tries camera indexes `0, 1, 2, 3, 4` automatically.
+
+If the camera still does not open:
+
+- Close Zoom, OBS, Discord, browser camera tabs, and other apps using the webcam.
+- Open Windows Settings > Privacy & security > Camera.
+- Turn on camera access and allow desktop apps to access the camera.
+- Try unplugging/replugging an external webcam.
+- Restart the app after changing camera permissions.
+
 ## Built EXE
 
 After building, run:

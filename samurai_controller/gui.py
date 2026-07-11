@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from samurai_controller import config
 from samurai_controller.app import check_runtime
+from samurai_controller.camera_utils import open_first_camera
 from samurai_controller.gui_state import focus_label, meter_rows, mode_label, trim_logs
 from samurai_controller.input_sender import InputSender
 from samurai_controller.motion_logic import MotionLogic, PoseMetrics
@@ -120,11 +121,12 @@ class SamuraiControllerGUI:
             return
         try:
             self.detector = PoseDetector()
-            self.capture = self.cv2.VideoCapture(config.CAMERA_INDEX)
-            self.capture.set(self.cv2.CAP_PROP_FRAME_WIDTH, config.CAMERA_WIDTH)
-            self.capture.set(self.cv2.CAP_PROP_FRAME_HEIGHT, config.CAMERA_HEIGHT)
-            if not self.capture.isOpened():
-                raise RuntimeError(f"Could not open camera index {config.CAMERA_INDEX}")
+            self.capture, camera_index = open_first_camera(
+                self.cv2,
+                candidate_indices=config.CAMERA_CANDIDATE_INDICES,
+                width=config.CAMERA_WIDTH,
+                height=config.CAMERA_HEIGHT,
+            )
         except Exception as exc:
             self._append_log(str(exc))
             self.stop_camera()
@@ -134,7 +136,7 @@ class SamuraiControllerGUI:
         self.last_frame_at = time.monotonic()
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
-        self._append_log("Camera started")
+        self._append_log(f"Camera started: index {camera_index}")
         self._tick()
 
     def stop_camera(self) -> None:
