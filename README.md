@@ -1,45 +1,63 @@
 # Samurai Real-Life Controller
 
-เล่น Roblox เกมซามูไรด้วยท่าทางผ่านเว็บแคม โดยยังใช้ `WASD` และเมาส์สำหรับเดิน/หมุนกล้องเอง เพื่อให้เล่นจริงได้เสถียรกว่า full body control
+Control Roblox samurai combat actions with webcam gestures while keeping normal `WASD` movement and mouse camera control.
 
-## Mapping
+## Gesture Mapping
 
-| ท่าทาง | ส่ง input |
+| Gesture | Input |
 | --- | --- |
-| ฟันมือขวาเร็ว | `M1` Light Attack |
-| เหยียด/ฟันมือขวากว้าง | `M2` Heavy Attack |
-| ยกการ์ดสั้น | `F` Parry |
-| ยกการ์ดค้าง | Hold `F` Block |
-| ย่อตัวเร็ว | `Q` Dodge |
-| ยืดมือซ้าย | `T` Lock to Enemy |
-| มือไขว้ใกล้อก | `Ctrl` Mouse Lock toggle |
-| ยืดตัวขึ้น/กระโดด | `Space` Jump |
-| ยกสองมือเหนือหัว | `R` Ultimate |
+| Fast right-hand swing | `M1` Light Attack |
+| Wide right-hand slash / extension | `M2` Heavy Attack |
+| Short guard pulse | `F` Parry |
+| Hold guard pose | Hold `F` Block |
+| Quick body drop | `Q` Dodge |
+| Extend left hand | `T` Lock to Enemy |
+| Cross hands near chest | `Ctrl` Mouse Lock toggle |
+| Rise / jump motion | `Space` Jump |
+| Raise both hands above head | `R` Ultimate |
 
 ## Install
 
-ต้องใช้ Windows, Python 3.10+, webcam, และ Roblox เปิดอยู่
+Requires Windows, Python 3.10+, a webcam, and Roblox.
 
 ```powershell
 python -m pip install -r requirements.txt
+python -m samurai_controller.gui --check
+python -m samurai_controller.gui
+```
+
+## GUI Usage
+
+1. Open Roblox and join your samurai game.
+2. Run `python -m samurai_controller.gui`.
+3. Click `Check Runtime`.
+4. Click `Start Camera`.
+5. Test gestures in `DRY-RUN` and watch the meters/logs.
+6. Focus the Roblox window, then enable `LIVE mode`.
+
+GUI controls:
+
+- `Start Camera`: opens the webcam and starts gesture detection.
+- `Stop`: releases the webcam.
+- `LIVE mode`: sends keyboard/mouse input when Roblox is focused.
+- `Reset Logic`: clears cooldowns and block state.
+- `Check Runtime`: checks GUI, MediaPipe, and input dependencies.
+
+## CLI Debug Mode
+
+The original OpenCV debug window is still available:
+
+```powershell
 python -m samurai_controller.app --check
 python -m samurai_controller.app
 ```
 
-## ใช้งาน
+CLI hotkeys:
 
-1. เปิด Roblox และเข้าเกมซามูไร
-2. รันแอปด้วยคำสั่งด้านบน
-3. เริ่มจาก `DRY-RUN` เพื่อดู log ว่าท่าติดถูกไหม
-4. กด `T` เพื่อสลับเป็น `LIVE`
-5. คลิกให้หน้าต่าง Roblox เป็นหน้าต่าง active ก่อนเล่น
-
-Hotkeys:
-
-- `T`: สลับ `DRY-RUN` / `LIVE`
+- `T`: toggle `DRY-RUN` / `LIVE`
 - `R`: reset logic/cooldowns
-- `Esc`: ออก
+- `Esc`: exit
 
 ## Safety
 
-แอปนี้ส่งเฉพาะ keyboard/mouse input ปกติ ไม่แก้ Roblox, ไม่อ่าน memory, และไม่ bypass anti-cheat. ค่าเริ่มต้นเป็น `DRY-RUN` เสมอ.
+The app sends normal keyboard and mouse input only. It does not modify Roblox, read memory, or bypass anti-cheat systems. The default mode is always `DRY-RUN`.
