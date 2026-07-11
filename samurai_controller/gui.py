@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from queue import SimpleQueue
 
 from samurai_controller import config
 from samurai_controller.app import check_runtime
@@ -12,6 +14,7 @@ from samurai_controller.gui_state import focus_label, meter_rows, mode_label, tr
 from samurai_controller.input_sender import InputSender
 from samurai_controller.motion_logic import MotionLogic, PoseMetrics
 from samurai_controller.pose_detector import PoseDetector
+from samurai_controller.worker_state import WorkerSnapshot
 from samurai_controller.winfocus import target_focused
 
 
@@ -39,15 +42,15 @@ class SamuraiControllerGUI:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
         self.state = RuntimeState()
-        self.capture = None
-        self.detector: PoseDetector | None = None
         self.logic = MotionLogic()
         self.sender = InputSender(
             dry_run=config.DRY_RUN_START,
             focus_checker=lambda: target_focused(config.TARGET_WINDOW),
         )
+        self.worker_thread: threading.Thread | None = None
+        self.worker_stop: threading.Event | None = None
+        self.snapshots: SimpleQueue[WorkerSnapshot] = SimpleQueue()
         self.logs: list[str] = ["Ready. Start in DRY-RUN."]
-        self.last_frame_at = time.monotonic()
         self.preview_image = None
         self.meter_bars: dict[str, object] = {}
 
@@ -119,32 +122,23 @@ class SamuraiControllerGUI:
     def start_camera(self) -> None:
         if self.state.running:
             return
-        try:
-            self.detector = PoseDetector()
-            self.capture, camera_index = open_first_camera(
-                self.cv2,
-                candidate_indices=config.CAMERA_CANDIDATE_INDICES,
-                width=config.CAMERA_WIDTH,
-                height=config.CAMERA_HEIGHT,
-            )
-        except Exception as exc:
-            self._append_log(str(exc))
-            self.stop_camera()
-            return
-
         self.state.running = True
-        self.last_frame_at = time.monotonic()
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
-        self._append_log(f"Camera started: index {camera_index}")
-        self._tick()
+        self._append_log("Starting camera...")
+        self.worker_stop = threading.Event()
+        self.worker_thread = threading.Thread(
+            target=self._camera_worker,
+            args=(self.worker_stop,),
+            daemon=True,
+        )
+        self.worker_thread.start()
+        self.root.after(50, self._poll_worker)
 
     def stop_camera(self) -> None:
         self.state.running = False
-        if self.capture is not None:
-            self.capture.release()
-        self.capture = None
-        self.detector = None
+        if self.worker_stop is not None:
+            self.worker_stop.set()
         self.start_button.configure(state="normal")
         self.stop_button.configure(state="disabled")
         self.preview.configure(text="Camera stopped", image=None)
@@ -169,41 +163,75 @@ class SamuraiControllerGUI:
         self.stop_camera()
         self.root.destroy()
 
-    def _tick(self) -> None:
-        if not self.state.running or self.capture is None or self.detector is None:
-            return
-
-        ok, frame = self.capture.read()
-        if not ok:
-            self._append_log("Camera frame read failed")
-            self.stop_camera()
-            return
-
-        metrics = self.detector.detect(frame) or PoseMetrics()
-        now = time.monotonic()
-        dt = max(0.0001, now - self.last_frame_at)
-        self.state.fps = (self.state.fps * 0.85) + ((1.0 / dt) * 0.15)
-        self.last_frame_at = now
-        self.state.metrics = metrics
-
-        events = self.logic.update(metrics, now=now)
+    def _camera_worker(self, stop_event: threading.Event) -> None:
+        capture = None
+        last_frame_at = time.monotonic()
+        fps = 0.0
         try:
-            new_logs = self.sender.send_events(events)
-        except RuntimeError as exc:
-            self.sender.dry_run = True
-            self.live_switch.deselect()
-            new_logs = [str(exc), "Switched back to DRY-RUN"]
-        for log in new_logs:
-            self._append_log(log)
+            detector = PoseDetector()
+            capture, camera_index = open_first_camera(
+                self.cv2,
+                candidate_indices=config.CAMERA_CANDIDATE_INDICES,
+                width=config.CAMERA_WIDTH,
+                height=config.CAMERA_HEIGHT,
+            )
+            self.snapshots.put(WorkerSnapshot(metrics=PoseMetrics(), logs=[f"Camera started: index {camera_index}"], fps=0.0))
+            while not stop_event.is_set():
+                ok, frame = capture.read()
+                if not ok:
+                    self.snapshots.put(WorkerSnapshot(metrics=PoseMetrics(), logs=["Camera frame read failed"], fps=fps))
+                    break
 
-        self._update_preview(frame)
-        self.root.after(15, self._tick)
+                metrics = detector.detect(frame) or PoseMetrics()
+                now = time.monotonic()
+                dt = max(0.0001, now - last_frame_at)
+                fps = (fps * 0.85) + ((1.0 / dt) * 0.15)
+                last_frame_at = now
 
-    def _update_preview(self, frame) -> None:
+                logs: list[str] = []
+                events = self.logic.update(metrics, now=now)
+                try:
+                    logs = self.sender.send_events(events)
+                except RuntimeError as exc:
+                    self.sender.dry_run = True
+                    logs = [str(exc), "Switched back to DRY-RUN"]
+
+                frame_rgb = self.cv2.cvtColor(frame, self.cv2.COLOR_BGR2RGB)
+                self.snapshots.put(WorkerSnapshot(metrics=metrics, logs=logs, fps=fps, frame_rgb=frame_rgb))
+                time.sleep(0.01)
+        except Exception as exc:
+            self.snapshots.put(WorkerSnapshot(metrics=PoseMetrics(), logs=[str(exc)], fps=fps))
+        finally:
+            if capture is not None:
+                capture.release()
+            self.snapshots.put(WorkerSnapshot(metrics=PoseMetrics(), logs=["Camera stopped"], fps=fps))
+
+    def _poll_worker(self) -> None:
+        latest: WorkerSnapshot | None = None
+        while not self.snapshots.empty():
+            latest = self.snapshots.get()
+        if latest is not None:
+            self.state.metrics = latest.metrics
+            self.state.fps = latest.fps
+            for log in latest.logs:
+                self._append_log(log)
+            if latest.frame_rgb is not None:
+                self._update_preview(latest.frame_rgb)
+            if any(log == "Switched back to DRY-RUN" for log in latest.logs):
+                self.live_switch.deselect()
+
+        if self.worker_thread is not None and not self.worker_thread.is_alive() and self.state.running:
+            self.state.running = False
+            self.start_button.configure(state="normal")
+            self.stop_button.configure(state="disabled")
+
+        if self.state.running:
+            self.root.after(33, self._poll_worker)
+
+    def _update_preview(self, frame_rgb) -> None:
         width = max(320, self.preview.winfo_width())
         height = max(240, self.preview.winfo_height())
-        frame = self.cv2.cvtColor(frame, self.cv2.COLOR_BGR2RGB)
-        frame = self.cv2.resize(frame, (width, height))
+        frame = self.cv2.resize(frame_rgb, (width, height))
         image = self.Image.fromarray(frame)
         self.preview_image = self.ImageTk.PhotoImage(image)
         self.preview.configure(image=self.preview_image, text="")
