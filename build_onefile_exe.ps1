@@ -5,13 +5,10 @@ python -m PyInstaller `
   --windowed `
   --onefile `
   --collect-all customtkinter `
-  --collect-data mediapipe `
-  --collect-binaries mediapipe `
+  --collect-all mediapipe `
+  --collect-all cv2 `
   --hidden-import PIL._tkinter_finder `
+  --hidden-import matplotlib.pyplot `
   --exclude-module jax `
   --exclude-module jaxlib `
-  --exclude-module scipy `
-  --exclude-module matplotlib `
-  --exclude-module pytest `
-  --exclude-module cryptography `
   samurai_controller/gui.py

@@ -1,14 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
-from PyInstaller.utils.hooks import collect_data_files
-from PyInstaller.utils.hooks import collect_dynamic_libs
 from PyInstaller.utils.hooks import collect_all
 
 datas = []
 binaries = []
-hiddenimports = ['PIL._tkinter_finder']
-datas += collect_data_files('mediapipe')
-binaries += collect_dynamic_libs('mediapipe')
+hiddenimports = ['PIL._tkinter_finder', 'matplotlib.pyplot']
 tmp_ret = collect_all('customtkinter')
+datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+tmp_ret = collect_all('mediapipe')
+datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+tmp_ret = collect_all('cv2')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
@@ -21,7 +21,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['jax', 'jaxlib', 'scipy', 'matplotlib', 'pytest', 'cryptography'],
+    excludes=['jax', 'jaxlib'],
     noarchive=False,
     optimize=0,
 )
