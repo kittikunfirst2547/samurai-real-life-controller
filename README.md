@@ -43,6 +43,23 @@ GUI controls:
 - `Reset Logic`: clears cooldowns and block state.
 - `Check Runtime`: checks GUI, MediaPipe, and input dependencies.
 
+## Built EXE
+
+After building, run:
+
+```powershell
+.\dist\SamuraiController\SamuraiController.exe
+```
+
+Keep the `_internal` folder beside `SamuraiController.exe`. To move the app to another machine, use `dist\SamuraiController-win64.zip` and extract it first.
+
+To rebuild the EXE:
+
+```powershell
+python -m pip install -r requirements-build.txt
+powershell -ExecutionPolicy Bypass -File .\build_exe.ps1
+```
+
 ## CLI Debug Mode
 
 The original OpenCV debug window is still available:
