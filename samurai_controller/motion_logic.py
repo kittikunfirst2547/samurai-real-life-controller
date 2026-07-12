@@ -6,6 +6,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class PoseMetrics:
     right_swing_speed: float = 0.0
+    left_swing_speed: float = 0.0
     right_extension: float = 0.0
     guard_score: float = 0.0
     body_drop: float = 0.0
@@ -30,9 +31,9 @@ class MotionLogic:
         swing_threshold: float = 0.75,
         heavy_threshold: float = 0.85,
         guard_threshold: float = 0.7,
-        dodge_threshold: float = 0.55,
+        dodge_threshold: float = 0.45,
         lock_threshold: float = 0.75,
-        jump_threshold: float = 0.55,
+        jump_threshold: float = 0.45,
         ultimate_threshold: float = 0.85,
         mouse_lock_threshold: float = 0.8,
     ) -> None:
@@ -69,13 +70,13 @@ class MotionLogic:
         else:
             self._armed["r"] = True
 
-        heavy_triggered = metrics.right_extension >= self.heavy_threshold
+        heavy_triggered = metrics.right_swing_speed >= self.heavy_threshold
         if heavy_triggered:
             events.extend(self._tap_once("m2", now))
         else:
             self._armed["m2"] = True
 
-        if not heavy_triggered and metrics.right_swing_speed >= self.swing_threshold:
+        if not heavy_triggered and metrics.left_swing_speed >= self.swing_threshold:
             events.extend(self._tap_once("m1", now))
         else:
             self._armed["m1"] = True
@@ -91,7 +92,7 @@ class MotionLogic:
             self._armed["t"] = True
 
         if metrics.jump_rise >= self.jump_threshold:
-            events.extend(self._tap_once("space", now))
+            events.extend(self._tap_once("space", now, kind="hold_tap"))
         else:
             self._armed["space"] = True
 
@@ -124,7 +125,7 @@ class MotionLogic:
             return [ActionEvent("tap", "f")]
         return []
 
-    def _tap_once(self, input_name: str, now: float) -> list[ActionEvent]:
+    def _tap_once(self, input_name: str, now: float, *, kind: str = "tap") -> list[ActionEvent]:
         if not self._armed[input_name]:
             return []
         last_at = self._last_action_at.get(input_name, -1_000_000.0)
@@ -132,4 +133,4 @@ class MotionLogic:
             return []
         self._armed[input_name] = False
         self._last_action_at[input_name] = now
-        return [ActionEvent("tap", input_name)]
+        return [ActionEvent(kind, input_name)]

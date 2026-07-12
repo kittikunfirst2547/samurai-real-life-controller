@@ -1,18 +1,18 @@
 from samurai_controller.motion_logic import MotionLogic, PoseMetrics
 
 
-def test_fast_right_swing_triggers_light_attack():
+def test_fast_left_swing_triggers_light_attack():
     logic = MotionLogic()
 
-    events = logic.update(PoseMetrics(right_swing_speed=1.0), now=1.0)
+    events = logic.update(PoseMetrics(left_swing_speed=1.0), now=1.0)
 
     assert [(event.kind, event.input_name) for event in events] == [("tap", "m1")]
 
 
-def test_large_right_extension_triggers_heavy_attack():
+def test_fast_right_swing_triggers_heavy_attack():
     logic = MotionLogic()
 
-    events = logic.update(PoseMetrics(right_extension=1.0), now=1.0)
+    events = logic.update(PoseMetrics(right_swing_speed=1.0), now=1.0)
 
     assert [(event.kind, event.input_name) for event in events] == [("tap", "m2")]
 
@@ -20,9 +20,17 @@ def test_large_right_extension_triggers_heavy_attack():
 def test_heavy_attack_suppresses_light_attack_when_both_match():
     logic = MotionLogic()
 
-    events = logic.update(PoseMetrics(right_extension=1.0, right_swing_speed=1.0), now=1.0)
+    events = logic.update(PoseMetrics(left_swing_speed=1.0, right_swing_speed=1.0), now=1.0)
 
     assert [(event.kind, event.input_name) for event in events] == [("tap", "m2")]
+
+
+def test_right_arm_extension_alone_does_not_trigger_heavy_attack():
+    logic = MotionLogic()
+
+    events = logic.update(PoseMetrics(right_extension=1.0), now=1.0)
+
+    assert events == []
 
 
 def test_guard_starts_block_after_hold_and_releases_when_lowered():
@@ -45,7 +53,7 @@ def test_short_guard_pulse_triggers_parry():
     assert [(event.kind, event.input_name) for event in events] == [("tap", "f")]
 
 
-def test_body_drop_triggers_q_dodge():
+def test_crouch_body_drop_triggers_q_dodge():
     logic = MotionLogic()
 
     events = logic.update(PoseMetrics(body_drop=0.8), now=1.0)
@@ -62,7 +70,7 @@ def test_lock_jump_ultimate_and_mouse_lock_gestures():
     mouse_lock_events = logic.update(PoseMetrics(mouse_lock_score=1.0), now=4.0)
 
     assert [(event.kind, event.input_name) for event in lock_events] == [("tap", "t")]
-    assert [(event.kind, event.input_name) for event in jump_events] == [("tap", "space")]
+    assert [(event.kind, event.input_name) for event in jump_events] == [("hold_tap", "space")]
     assert [(event.kind, event.input_name) for event in ult_events] == [("tap", "r")]
     assert [(event.kind, event.input_name) for event in mouse_lock_events] == [("tap", "ctrl")]
 
@@ -70,10 +78,10 @@ def test_lock_jump_ultimate_and_mouse_lock_gestures():
 def test_cooldown_prevents_repeated_light_attack_until_rearmed():
     logic = MotionLogic(action_cooldown_seconds=0.5)
 
-    first = logic.update(PoseMetrics(right_swing_speed=1.0), now=1.0)
-    repeated = logic.update(PoseMetrics(right_swing_speed=1.0), now=1.2)
-    logic.update(PoseMetrics(right_swing_speed=0.0), now=1.3)
-    rearmed = logic.update(PoseMetrics(right_swing_speed=1.0), now=1.6)
+    first = logic.update(PoseMetrics(left_swing_speed=1.0), now=1.0)
+    repeated = logic.update(PoseMetrics(left_swing_speed=1.0), now=1.2)
+    logic.update(PoseMetrics(left_swing_speed=0.0), now=1.3)
+    rearmed = logic.update(PoseMetrics(left_swing_speed=1.0), now=1.6)
 
     assert [(event.kind, event.input_name) for event in first] == [("tap", "m1")]
     assert repeated == []

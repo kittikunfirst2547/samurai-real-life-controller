@@ -127,7 +127,7 @@ def draw_overlay(frame, metrics: PoseMetrics, dry_run: bool, fps: float, logs: l
     lines = [
         f"MODE: {mode}  FPS: {fps:4.1f}",
         "T toggle live | R reset | Esc exit",
-        f"Swing {metrics.right_swing_speed:.2f}  Heavy {metrics.right_extension:.2f}",
+        f"Light(L) {metrics.left_swing_speed:.2f}  Heavy(R) {metrics.right_swing_speed:.2f}",
         f"Guard {metrics.guard_score:.2f}  Dodge {metrics.body_drop:.2f}",
         f"Lock {metrics.left_extension:.2f}  Jump {metrics.jump_rise:.2f}",
         f"Ultimate {metrics.ultimate_score:.2f}  MouseLock {metrics.mouse_lock_score:.2f}",

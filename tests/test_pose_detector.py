@@ -24,6 +24,34 @@ def test_right_wrist_displacement_sets_swing_speed():
     assert metrics.right_swing_speed > 0.75
 
 
+def test_left_wrist_displacement_sets_swing_speed():
+    previous = make_landmarks(left_wrist=Landmark(0.40, 0.45))
+    current = make_landmarks(left_wrist=Landmark(0.05, 0.45))
+
+    metrics = landmarks_to_metrics(current, previous)
+
+    assert metrics.left_swing_speed > 0.75
+
+
+def test_upward_torso_motion_sets_jump_rise():
+    previous = make_landmarks(
+        left_shoulder=Landmark(0.40, 0.50),
+        right_shoulder=Landmark(0.60, 0.50),
+        left_hip=Landmark(0.45, 0.85),
+        right_hip=Landmark(0.55, 0.85),
+    )
+    current = make_landmarks(
+        left_shoulder=Landmark(0.40, 0.39),
+        right_shoulder=Landmark(0.60, 0.39),
+        left_hip=Landmark(0.45, 0.74),
+        right_hip=Landmark(0.55, 0.74),
+    )
+
+    metrics = landmarks_to_metrics(current, previous)
+
+    assert metrics.jump_rise > 0.55
+
+
 def test_raised_close_wrists_sets_guard_score():
     landmarks = make_landmarks(
         left_wrist=Landmark(0.48, 0.32),

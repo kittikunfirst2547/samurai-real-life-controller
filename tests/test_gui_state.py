@@ -21,6 +21,7 @@ def test_trim_logs_keeps_latest_entries():
 def test_meter_rows_exposes_expected_metric_order():
     metrics = PoseMetrics(
         right_swing_speed=0.1,
+        left_swing_speed=0.9,
         right_extension=0.2,
         guard_score=0.3,
         body_drop=0.4,
@@ -31,8 +32,8 @@ def test_meter_rows_exposes_expected_metric_order():
     )
 
     assert meter_rows(metrics) == [
-        ("Light", 0.1),
-        ("Heavy", 0.2),
+        ("Light(L)", 0.9),
+        ("Heavy(R)", 0.1),
         ("Guard", 0.3),
         ("Dodge", 0.4),
         ("Lock", 0.5),

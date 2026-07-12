@@ -6,14 +6,14 @@ Control Roblox samurai combat actions with webcam gestures while keeping normal 
 
 | Gesture | Input |
 | --- | --- |
-| Fast right-hand swing | `M1` Light Attack |
-| Wide right-hand slash / extension | `M2` Heavy Attack |
+| Fast left-hand swing | `M1` Light Attack |
+| Fast right-hand swing | `M2` Heavy Attack |
 | Short guard pulse | `F` Parry |
 | Hold guard pose | Hold `F` Block |
-| Quick body drop | `Q` Dodge |
+| Crouch / duck like dodging a punch | `Q` Dodge |
 | Extend left hand | `T` Lock to Enemy |
 | Cross hands near chest | `Ctrl` Mouse Lock toggle |
-| Rise / jump motion | `Space` Jump |
+| Real jump / clear upward body motion | `Space` Jump |
 | Raise both hands above head | `R` Ultimate |
 
 ## Install

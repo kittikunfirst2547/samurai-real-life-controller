@@ -19,8 +19,8 @@ def trim_logs(logs: list[str], limit: int = 8) -> list[str]:
 
 def meter_rows(metrics: PoseMetrics) -> list[tuple[str, float]]:
     return [
-        ("Light", metrics.right_swing_speed),
-        ("Heavy", metrics.right_extension),
+        ("Light(L)", metrics.left_swing_speed),
+        ("Heavy(R)", metrics.right_swing_speed),
         ("Guard", metrics.guard_score),
         ("Dodge", metrics.body_drop),
         ("Lock", metrics.left_extension),

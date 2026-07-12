@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Iterable
 
 from samurai_controller.motion_logic import ActionEvent
@@ -37,10 +38,14 @@ class InputSender:
         driver=None,
         dry_run: bool = True,
         focus_checker: Callable[[], bool] | None = None,
+        sleeper: Callable[[float], None] = time.sleep,
+        hold_tap_seconds: float = 0.08,
     ) -> None:
         self.driver = driver
         self.dry_run = dry_run
         self.focus_checker = focus_checker if focus_checker is not None else (lambda: True)
+        self.sleeper = sleeper
+        self.hold_tap_seconds = hold_tap_seconds
 
     def toggle_dry_run(self) -> bool:
         self.dry_run = not self.dry_run
@@ -66,6 +71,10 @@ class InputSender:
             self.driver.tap(event.input_name)
         elif event.kind == "hold":
             self.driver.hold(event.input_name)
+        elif event.kind == "hold_tap":
+            self.driver.hold(event.input_name)
+            self.sleeper(self.hold_tap_seconds)
+            self.driver.release(event.input_name)
         elif event.kind == "release":
             self.driver.release(event.input_name)
         else:

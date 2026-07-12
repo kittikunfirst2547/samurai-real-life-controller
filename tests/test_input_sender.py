@@ -48,6 +48,24 @@ def test_live_mode_sends_events_when_focused():
     assert driver.calls == [("tap", "m2"), ("hold", "f"), ("release", "f")]
 
 
+def test_hold_tap_event_holds_and_releases_key():
+    driver = FakeDriver()
+    sleeps = []
+    sender = InputSender(
+        driver=driver,
+        dry_run=False,
+        focus_checker=lambda: True,
+        sleeper=sleeps.append,
+        hold_tap_seconds=0.08,
+    )
+
+    logs = sender.send_events([ActionEvent("hold_tap", "space")])
+
+    assert logs == ["SENT hold_tap space"]
+    assert driver.calls == [("hold", "space"), ("release", "space")]
+    assert sleeps == [0.08]
+
+
 def test_live_mode_blocks_events_when_not_focused():
     driver = FakeDriver()
     sender = InputSender(driver=driver, dry_run=False, focus_checker=lambda: False)
