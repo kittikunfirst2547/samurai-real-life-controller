@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from samurai_controller import config
 from samurai_controller.camera_utils import CameraOpenError, open_first_camera
+from samurai_controller.frame_utils import mirror_display_frame
 from samurai_controller.input_sender import InputSender
 from samurai_controller.motion_logic import MotionLogic, PoseMetrics
 from samurai_controller.pose_detector import PoseDetector
@@ -76,8 +77,9 @@ def main() -> int:
         else:
             metrics = PoseMetrics()
 
-        draw_overlay(frame, metrics, sender.dry_run, fps, last_logs)
-        cv2.imshow("Samurai Real-Life Controller", frame)
+        display_frame = mirror_display_frame(cv2, frame, enabled=config.MIRROR_CAMERA_PREVIEW)
+        draw_overlay(display_frame, metrics, sender.dry_run, fps, last_logs)
+        cv2.imshow("Samurai Real-Life Controller", display_frame)
 
         key = cv2.waitKey(1) & 0xFF
         if key == 27:

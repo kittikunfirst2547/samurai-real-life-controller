@@ -10,6 +10,7 @@ from queue import SimpleQueue
 from samurai_controller import config
 from samurai_controller.app import check_runtime
 from samurai_controller.camera_utils import open_first_camera
+from samurai_controller.frame_utils import mirror_display_frame
 from samurai_controller.gui_state import focus_label, meter_rows, mode_label, trim_logs
 from samurai_controller.input_sender import InputSender
 from samurai_controller.motion_logic import MotionLogic, PoseMetrics
@@ -196,7 +197,8 @@ class SamuraiControllerGUI:
                     self.sender.dry_run = True
                     logs = [str(exc), "Switched back to DRY-RUN"]
 
-                frame_rgb = self.cv2.cvtColor(frame, self.cv2.COLOR_BGR2RGB)
+                preview_frame = mirror_display_frame(self.cv2, frame, enabled=config.MIRROR_CAMERA_PREVIEW)
+                frame_rgb = self.cv2.cvtColor(preview_frame, self.cv2.COLOR_BGR2RGB)
                 self.snapshots.put(WorkerSnapshot(metrics=metrics, logs=logs, fps=fps, frame_rgb=frame_rgb))
                 time.sleep(0.01)
         except Exception as exc:
